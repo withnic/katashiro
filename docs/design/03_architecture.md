@@ -1,0 +1,65 @@
+# 03_architecture — katashiro
+
+> 記入ガイド: 常に最新のシステム構成・依存ルール・セキュリティ境界・ハマりどころを保つ正本。なぜその構成を選んだかという判断は `docs/adr/` に ADR として残し、ここには結果だけを書く。
+
+## 1. 技術スタック・前提
+
+* **プリセット**: `go-cli`
+* **言語 / ランタイム**: Go 1.23+（CLI）
+* **リンター / フォーマッター**: gofmt -s -w . / go vet ./...
+* **データストア / 外部連携**: <!-- ローカルファイルのみ / SQLite / PostgreSQL 等 -->
+* **テストフレームワーク**:
+
+## 2. コンポーネント分割と依存方向
+
+共通アーキテクチャ規約（`docs/design/04_architecture_rules.md`）の 3 層（Presentation → Core ← Infra）と機能ごとの縦割りに従う。配置は規約の「A. Go」。
+
+<!-- 機能（features/）の一覧と、各機能の Presentation / Core / Infra に何を置くかを書く -->
+
+```text
+<!-- 例: features/task/（service・repository・model）、cli/（コマンド定義） -->
+```
+
+## 3. ディレクトリ構成
+
+```text
+katashiro/
+├── CORE.md          # 全エージェント共通の行動規範
+├── CLAUDE.md        # Claude Code の入口（@CORE.md）
+├── AGENTS.md        # Codex CLI の入口
+├── GEMINI.md        # Gemini CLI の入口（@CORE.md）
+├── .reifu.jsonc
+├── docs/
+│   ├── agents/
+│   │   └── agy.md   # Antigravity の入口（reifu sync で .agents/rules/ に書き出す）
+│   ├── adr/         # 設計判断の記録（ADR）
+│   ├── design/
+│   ├── prompts/
+│   └── specs/
+└── prompts/
+    ├── README.md
+    ├── phase0.md
+    ├── add_feature.md
+    ├── review.md
+    └── phases/
+```
+
+## 4. セキュリティ境界・環境差異
+
+* **ファイル操作境界**: プロジェクトルート外へのアクセス・シンボリックリンク脱出を禁止する。
+* **OS / WSL 差異**: パス区切り・改行コード（LF 統一）・実行権限の扱いを明記する。
+
+## 5. テスト戦略
+
+テストは触れるもので Small・Medium・Large に分ける（定義と内蔵プリセットの分け方は `CORE.md` の Development commands の「テストの大きさ」）。
+
+1. **Small**（1 プロセスの中で、メモリか一時ディレクトリだけを使う）: <!-- このプロジェクトでの対象と、Small のコマンドに入れる方法 -->
+2. **Medium**（ローカルの別プロセス・Git・ローカルのサーバーやエミュレータ・E2E を使う）: <!-- 対象と、Small のコマンドから外す方法（印・名前・スクリプト・置き場所） -->
+3. **Large**（実際の外部ツール・ネットワーク・実機・費用のかかるサービスを使う。reifu は自動で回さない）: <!-- 対象と、いつ・誰が回すか -->
+4. **完了検証コマンド**: `.reifu.jsonc` の `workflow.verify_steps` と `reifu hook verify` で自動検証する。`workflow.test_sizes` があれば、`reifu hook verify` は `workflow.verify_steps` に続けてフェーズの大きさの `workflow.test_sizes` のコマンドを回す（全体はフェーズ計画の最後のフェーズで回る）。
+
+## 6. ハマりどころ・環境制約メモ
+
+<!-- 開発中に見つけた環境固有の落とし穴・ツールの制約・回避策を日付付きで簡潔に記録する。なぜその設計を選んだか（判断）は `docs/adr/` に書き、ここには書かない。 -->
+
+* （例）`YYYY-MM-DD`: 落とし穴と回避策（関連: ADR-001）
